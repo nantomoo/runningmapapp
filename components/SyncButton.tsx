@@ -1,6 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+
+const LAST_SYNC_KEY = 'runningmap_last_sync'
 
 type Props = {
   onSynced: () => void
@@ -9,6 +11,11 @@ type Props = {
 export default function SyncButton({ onSynced }: Props) {
   const [status, setStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle')
   const [message, setMessage] = useState('')
+  const [lastSync, setLastSync] = useState<string | null>(null)
+
+  useEffect(() => {
+    setLastSync(localStorage.getItem(LAST_SYNC_KEY))
+  }, [])
 
   async function handleSync() {
     setStatus('loading')
@@ -17,7 +24,12 @@ export default function SyncButton({ onSynced }: Props) {
       const res = await fetch('/api/sync', { method: 'POST' })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error ?? '同期に失敗しました')
-      setMessage(`${data.synced}件を取得しました`)
+
+      const now = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })
+      localStorage.setItem(LAST_SYNC_KEY, now)
+      setLastSync(now)
+
+      setMessage(data.synced > 0 ? `${data.synced}件追加` : '新しい軌跡なし')
       setStatus('done')
       onSynced()
     } catch (err) {
@@ -27,11 +39,14 @@ export default function SyncButton({ onSynced }: Props) {
   }
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-2">
       {message && (
-        <span className={`text-sm ${status === 'error' ? 'text-red-500' : 'text-gray-500'}`}>
+        <span className={`text-xs ${status === 'error' ? 'text-red-500' : 'text-gray-500'}`}>
           {message}
         </span>
+      )}
+      {!message && lastSync && (
+        <span className="text-xs text-gray-400 hidden sm:inline">最終同期 {lastSync}</span>
       )}
       <button
         onClick={handleSync}
