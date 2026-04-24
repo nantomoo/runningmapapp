@@ -19,6 +19,21 @@ const YEAR_COLORS = [
 
 const UNIFIED_COLOR = '#f97316'
 
+const MAP_STYLES = {
+  standard: {
+    label: '標準',
+    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  },
+  monochrome: {
+    label: 'モノクロ',
+    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+  },
+} as const
+
+type MapStyleKey = keyof typeof MAP_STYLES
+
 type Props = {
   activities: Activity[]
 }
@@ -83,8 +98,29 @@ function YearFilter({ years, yearColors, selectedYears, onToggleAll, onToggleYea
   )
 }
 
+function MapStyleSelector({ current, onChange }: { current: MapStyleKey; onChange: (s: MapStyleKey) => void }) {
+  return (
+    <div className="absolute bottom-8 left-2 z-[1000] flex gap-1.5">
+      {(Object.keys(MAP_STYLES) as MapStyleKey[]).map((key) => (
+        <button
+          key={key}
+          onClick={() => onChange(key)}
+          className={`px-3 py-1.5 text-xs rounded-full border font-medium transition-colors shadow-sm ${
+            current === key
+              ? 'bg-gray-600 text-white border-gray-600'
+              : 'bg-white/90 text-gray-600 border-gray-300 hover:bg-gray-50'
+          }`}
+        >
+          {MAP_STYLES[key].label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export default function MapClient({ activities }: Props) {
   const [selectedYears, setSelectedYears] = useState<number[] | null>(null)
+  const [mapStyle, setMapStyle] = useState<MapStyleKey>('standard')
 
   const { decodedTracks, years, yearColors } = useMemo(() => {
     const allYears = [
@@ -143,8 +179,9 @@ export default function MapClient({ activities }: Props) {
         preferCanvas={true}
       >
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          key={mapStyle}
+          attribution={MAP_STYLES[mapStyle].attribution}
+          url={MAP_STYLES[mapStyle].url}
         />
         {visibleTracks.map((track) => (
           <Polyline
@@ -164,6 +201,7 @@ export default function MapClient({ activities }: Props) {
           onToggleYear={toggleYear}
         />
       )}
+      <MapStyleSelector current={mapStyle} onChange={setMapStyle} />
     </div>
   )
 }
