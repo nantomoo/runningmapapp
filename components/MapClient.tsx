@@ -17,7 +17,7 @@ const YEAR_COLORS = [
   '#f97316',
 ]
 
-const UNIFIED_COLOR = '#64748b'
+const UNIFIED_COLOR = '#f97316'
 
 type Props = {
   activities: Activity[]
